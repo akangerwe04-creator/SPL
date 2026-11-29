@@ -14,6 +14,33 @@
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        @import url('https://fonts.cdnfonts.com/css/aptos');
+        @font-face {
+            font-family: 'Aptos Display';
+            src: local('Aptos Display'), local('AptosDisplay');
+        }
+        .rincian-agent-table, 
+        .rincian-agent-table th, 
+        .rincian-agent-table td,
+        .rincian-agent-header {
+            font-family: 'Aptos Display', 'Aptos', Calibri, 'Segoe UI', Arial, sans-serif !important;
+            font-size: 12px !important;
+        }
+        .rincian-agent-table th {
+            background-color: #9f1239 !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            text-align: center;
+            border: 1px solid #cbd5e1 !important;
+            padding: 6px 8px !important;
+            line-height: 1.25;
+        }
+        .rincian-agent-table td {
+            border: 1px solid #cbd5e1 !important;
+            padding: 5px 8px !important;
+            vertical-align: middle;
+            color: #0f172a;
+        }
         @media print {
             .no-print { display: none !important; }
             body { background: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -21,6 +48,15 @@
             .page-break { page-break-before: always; }
             .avoid-break { break-inside: avoid; page-break-inside: avoid; }
             .agent-sheet-break { page-break-after: always; break-after: page; }
+            .rincian-agent-table th {
+                background-color: #9f1239 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .rincian-agent-table td {
+                border: 1px solid #94a3b8 !important;
+            }
         }
     </style>
 </head>
@@ -472,205 +508,206 @@
         @if($section !== 'summary')
         <!-- BAGIAN II (DETAIL): RINCIAN HIERARKIS SUB-DATA KONSUMEN PER AGEN -->
         <div class="{{ $section !== 'detail' ? 'page-break' : '' }} mb-8">
-            <div class="font-extrabold text-xs uppercase tracking-wider text-slate-900 mb-3 flex items-center justify-between">
-                <span>{{ $singleAgent ? 'RINCIAN KONSUMEN & PAKET YANG DIPILIH' : 'II. RINCIAN SUB-DATA KONSUMEN & PAKET YANG DIPILIH PER AGEN' }}</span>
-                <span class="text-[9px] text-slate-500 font-semibold font-mono">Urutan: Parsel &rarr; Eceran &rarr; Tabungan | Harian &rarr; Mingguan</span>
-            </div>
-
             @foreach($agents as $agent)
-                <div class="mb-6 border border-slate-300 rounded-xl overflow-hidden avoid-break {{ ($section === 'detail' && !$loop->last) ? 'agent-sheet-break' : '' }}">
-                    <!-- HEADER AGEN -->
-                    <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-300 flex items-center justify-between text-xs">
-                        <div>
-                            <span class="font-black text-slate-900 uppercase">AGEN: {{ $agent->name }}</span>
-                            <span class="text-slate-500 ml-2">&bull; WA: {{ $agent->phone }}</span>
-                            <span class="text-slate-600 ml-2">&bull; Alamat: <strong>{{ $agent->address ?: '-' }}</strong></span>
+                @php
+                    $orderRows = [];
+                    foreach ($agent->customers as $cust) {
+                        $packagesList = $cust->customerPackages;
+                        if ($packagesList->isEmpty()) {
+                            $orderRows[] = [
+                                'is_empty' => true,
+                                'cust_name' => $cust->name,
+                                'pkg_name' => 'Belum memilih paket',
+                                'pkg_type' => '-',
+                                'packaging_name' => 'Standar',
+                                'period_text' => '-',
+                                'paid_days' => '-',
+                                'target' => 0.0,
+                                'paid' => 0.0,
+                                'remaining' => 0.0,
+                                'note_str' => '-',
+                            ];
+                        } else {
+                            foreach ($packagesList as $cp) {
+                                $pkg = $cp->package;
+                                $pkgName = $pkg ? $pkg->name : 'Paket Kustom';
+                                $pkgType = $pkg ? ucfirst($pkg->type) : 'Parsel';
+                                $rawPackagingName = $cp->packaging ? $cp->packaging->name : 'Standar';
+                                $periodText = $pkg ? (($pkg->installment_label ?? 'Mingguan') . ' (' . $pkg->installment_count . ' ' . ($pkg->period_label ?? 'Mgg') . ')') : '-';
+                                $paidDays = $cp->paid_installments_count;
+                                $totPeriods = $cp->total_installments_count;
+                                $unitLabel = ($pkg && $pkg->isHarian()) ? 'Hari' : 'Minggu';
+                                $paidDaysText = $totPeriods > 0 ? "{$paidDays} / {$totPeriods} {$unitLabel}" : "{$paidDays} {$unitLabel}";
+                                $target = (float) $cp->total_target;
+                                $paid = (float) $cp->total_paid;
+                                $remaining = max(0, $target - $paid);
+
+                                $notes = [];
+                                if ($cp->package && $cp->package->isEcer()) {
+                                    $itemDetails = [];
+                                    if ($cp->customItems && $cp->customItems->isNotEmpty()) {
+                                        foreach ($cp->customItems as $cItem) {
+                                            $name = $cItem->item ? trim($cItem->item->name) : trim($cItem->item_name ?? '');
+                                            if (empty($name)) {
+                                                $name = 'Item';
+                                            }
+                                            $itemDetails[] = $name . ($cItem->quantity > 0 ? ' (' . $cItem->quantity . ')' : '');
+                                        }
+                                    } elseif ($cp->package->packageItems && $cp->package->packageItems->isNotEmpty()) {
+                                        foreach ($cp->package->packageItems as $pItem) {
+                                            $name = $pItem->item ? trim($pItem->item->name) : 'Item';
+                                            $itemDetails[] = $name . ($pItem->quantity > 0 ? ' (' . $pItem->quantity . ')' : '');
+                                        }
+                                    }
+                                    if (!empty($itemDetails)) {
+                                        $notes[] = "Barang:\n" . implode(', ', $itemDetails);
+                                    }
+                                }
+                                if ($cp->is_bonus_forfeited) {
+                                    $notes[] = 'Bonus Hangus';
+                                }
+                                if ($cust->notes) {
+                                    $notes[] = $cust->notes;
+                                }
+                                $noteStr = !empty($notes) ? implode(' | ', $notes) : '-';
+
+                                $orderRows[] = [
+                                    'is_empty' => false,
+                                    'cust_name' => $cust->name,
+                                    'pkg_name' => $pkgName,
+                                    'pkg_type' => $pkgType,
+                                    'packaging_name' => $rawPackagingName,
+                                    'period_text' => $periodText,
+                                    'paid_days' => $paidDaysText,
+                                    'target' => $target,
+                                    'paid' => $paid,
+                                    'remaining' => $remaining,
+                                    'note_str' => $noteStr,
+                                ];
+                            }
+                        }
+                    }
+
+                    // Sortir multi-kolom identik dengan Excel & gambar:
+                    // 1. Kemasan Dipilih (A - Z): COUNTENER BOX -> KERANJANG -> KOPER -> Standar
+                    // 2. Jenis Paket (A - Z): Ecer -> Parsel -> Tabungan
+                    // 3. Paket Dipesan (A - Z)
+                    // 4. Nama Konsumen (A - Z)
+                    usort($orderRows, function ($a, $b) {
+                        if ($a['is_empty'] !== $b['is_empty']) {
+                            return $a['is_empty'] ? 1 : -1;
+                        }
+                        $cmpKemasan = strcasecmp($a['packaging_name'], $b['packaging_name']);
+                        if ($cmpKemasan !== 0) return $cmpKemasan;
+
+                        $cmpJenis = strcasecmp($a['pkg_type'], $b['pkg_type']);
+                        if ($cmpJenis !== 0) return $cmpJenis;
+
+                        $cmpPaket = strcasecmp($a['pkg_name'], $b['pkg_name']);
+                        if ($cmpPaket !== 0) return $cmpPaket;
+
+                        return strcasecmp($a['cust_name'], $b['cust_name']);
+                    });
+
+                    $agentTotalTarget = collect($orderRows)->sum('target');
+                    $agentTotalPaid = collect($orderRows)->sum('paid');
+                    $agentTotalRemaining = collect($orderRows)->sum('remaining');
+                @endphp
+
+                <div class="mb-8 avoid-break {{ ($section === 'detail' && !$loop->last) ? 'agent-sheet-break' : '' }}">
+                    <!-- HEADER AGEN PERSIS SEPERTI GAMBAR -->
+                    <div class="rincian-agent-header mb-2.5">
+                        <div class="font-extrabold text-[#9f1239] text-[13px] uppercase tracking-wide">
+                            {{ $appSetting->app_name ?: 'SPL (SUSI PARSEL LEBARAN)' }}
                         </div>
-                        <div class="font-bold text-slate-700">
-                            Binaan: <span class="text-blue-800 font-extrabold">{{ $agent->customers->count() }} Konsumen</span> | 
-                            Pesanan: <span class="text-emerald-800 font-extrabold">{{ $agent->total_orders }} Paket</span> | 
-                            Aman: <span class="text-emerald-700 font-black">{{ $agent->safe_customers_count }}</span> | 
-                            Belum: <span class="text-amber-800 font-black">{{ $agent->unreached_customers_count }}</span>
+                        <div class="font-extrabold text-slate-900 text-xs uppercase tracking-wide">
+                            II. RINCIAN SUB-DATA KONSUMEN &amp; PAKET YANG DIPILIH PER AGEN
+                        </div>
+                        <div class="text-[12px] text-slate-800 font-medium">
+                            <strong>Agen Penanggung Jawab:</strong> {{ $agent->name }} | <strong>Telp:</strong> {{ $agent->phone ?: '-' }} | <strong>Alamat:</strong> {{ $agent->address ?: '-' }}
+                        </div>
+                        <div class="text-[11px] text-slate-500">
+                            Periode: {{ $appSetting->program_period ?: 'Periode Musim Lebaran 1447 H / 2026' }} | Dicetak: {{ date('d F Y H:i') }} | Total Konsumen Binaan: {{ $agent->customers->count() }} Orang
                         </div>
                     </div>
 
-                    <!-- TABEL SUB-DATA KONSUMEN -->
-                    <table class="w-full text-left border-collapse text-[10px]">
+                    <!-- TABEL PERSIS SEPERTI GAMBAR (FONT APTOS DISPLAY SIZE 12) -->
+                    <table class="w-full text-left border-collapse rincian-agent-table border border-slate-300">
                         <thead>
-                            <tr class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                                <th class="py-1.5 px-2.5 w-8 text-center">No</th>
-                                <th class="py-1.5 px-2.5 w-36">Nama Konsumen</th>
-                                <th class="py-1.5 px-2.5 w-28">No. HP</th>
-                                <th class="py-1.5 px-2.5">Alamat Konsumen</th>
-                                <th class="py-1.5 px-2.5 min-w-[170px]">Paket yang Dipilih</th>
-                                <th class="py-1.5 px-2.5 text-right w-24">Target</th>
-                                <th class="py-1.5 px-2.5 text-right w-24">Cicilan</th>
-                                <th class="py-1.5 px-2.5 text-right w-24">Uang Masuk</th>
-                                <th class="py-1.5 px-2.5 text-center w-24">Titik Aman</th>
-                                <th class="py-1.5 px-2.5 text-center w-24">Progres &amp; Hari Lunas</th>
+                            <tr>
+                                <th class="w-8 text-center">No</th>
+                                <th class="text-left">Nama Konsumen</th>
+                                <th class="text-left">Paket Dipesan</th>
+                                <th class="text-left">Kemasan Dipilih</th>
+                                <th class="text-left">Skema &amp; Durasi</th>
+                                <th class="text-center">Hari/Periode Lunas</th>
+                                <th class="text-right whitespace-nowrap">Target Nominal<br>(Rp)</th>
+                                <th class="text-right whitespace-nowrap">Total Disetor<br>(Rp)</th>
+                                <th class="text-right whitespace-nowrap">Sisa Tagihan<br>(Rp)</th>
+                                <th class="text-left">Catatan Khusus</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-200">
-                            @forelse($agent->customers as $cIdx => $cust)
+                        <tbody>
+                            @forelse($orderRows as $row)
                                 <tr>
-                                    <td class="py-1.5 px-2.5 text-center font-mono text-slate-400">{{ $cIdx + 1 }}</td>
-                                    <td class="py-1.5 px-2.5 font-bold text-slate-900">
-                                        {{ $cust->name }}
-                                        <div class="text-[9px] text-slate-400 font-mono">{{ $cust->code ?: '-' }}</div>
+                                    <td class="text-center font-mono">{{ $loop->iteration }}</td>
+                                    <td class="font-medium">{{ $row['cust_name'] }}</td>
+                                    <td>{{ $row['pkg_name'] }}</td>
+                                    <td>{{ $row['packaging_name'] }}</td>
+                                    <td>{{ $row['period_text'] }}</td>
+                                    <td class="text-center whitespace-nowrap">{{ $row['paid_days'] }}</td>
+                                    <td class="text-right font-mono whitespace-nowrap">
+                                        Rp {{ number_format($row['target'], 0, ',', '.') }}
                                     </td>
-                                    <td class="py-1.5 px-2.5 text-slate-600 font-mono">{{ $cust->phone ?: '-' }}</td>
-                                    <td class="py-1.5 px-2.5 text-slate-600">{{ $cust->address ?: '-' }}</td>
-                                    <td class="py-1.5 px-2.5">
-                                        @forelse($cust->customerPackages as $cp)
-                                            @php
-                                                $pkg = $cp->package;
-                                            @endphp
-                                            @if(!$pkg)
-                                                <div class="text-[9px] text-slate-400 italic">
-                                                    Paket tidak ditemukan (ID: {{ $cp->package_id }})
-                                                </div>
-                                                @continue
-                                            @endif
-                                            <div class="font-bold text-slate-800">
-                                                <span class="font-mono text-[9px] font-bold px-1 rounded bg-slate-200 text-slate-800 mr-1">
-                                                    {{ $pkg->code }}
-                                                </span>
-                                                <span class="text-[8px] font-bold uppercase px-1 rounded bg-slate-100 text-slate-700 mr-1">
-                                                    {{ $pkg->isParsel() ? 'Parsel' : ($pkg->isEcer() ? 'Eceran' : 'Tabungan') }} ({{ $pkg->isHarian() ? 'Harian' : 'Mingguan' }})
-                                                </span>
-                                                {{ $pkg->name }}
-                                                @if($cp->packaging)
-                                                    <div class="text-[9px] text-amber-900 font-bold mt-0.5">
-                                                        &bull; Kemasan: {{ $cp->packaging->name }} (+Rp {{ number_format($cp->packaging_price, 0, ',', '.') }})
-                                                    </div>
-                                                @else
-                                                    <div class="text-[8px] text-slate-400 mt-0.5">
-                                                        &bull; Kemasan: Standar
-                                                    </div>
-                                                @endif
-                                                <div class="text-[8px] text-emerald-800 font-bold mt-0.5">
-                                                    &bull; Lunas: {{ $cp->paid_installments_count }} / {{ $cp->total_installments_count }} {{ $cp->period_unit_label }}
-                                                </div>
-                                                @if($pkg->isEcer())
-                                                    @if($cp->customItems->isNotEmpty())
-                                                        <div class="text-[9px] text-blue-800 font-semibold mt-0.5">
-                                                            Barang: {{ $cp->customItems->map(fn($ci) => ($ci->item ? $ci->item->name : 'Item') . ' (' . $ci->quantity . ')')->implode(', ') }}
-                                                        </div>
-                                                    @elseif($pkg->packageItems->isNotEmpty())
-                                                        <div class="text-[9px] text-blue-800 font-semibold mt-0.5">
-                                                            Barang: {{ $pkg->packageItems->map(fn($pi) => ($pi->item ? $pi->item->name : 'Item') . ' (' . $pi->quantity . ')')->implode(', ') }}
-                                                        </div>
-                                                    @endif
-                                                @endif
-                                            </div>
-                                        @empty
-                                            <span class="text-slate-300 italic">Belum memilih</span>
-                                        @endforelse
+                                    <td class="text-right font-mono whitespace-nowrap">
+                                        Rp {{ number_format($row['paid'], 0, ',', '.') }}
                                     </td>
-                                    <td class="py-1.5 px-2.5 text-right font-bold text-slate-900 font-mono">
-                                        @forelse($cust->customerPackages as $cp)
-                                            <div>{{ $cp->formatted_target }}</div>
-                                        @empty
-                                            <div class="text-slate-300">-</div>
-                                        @endforelse
+                                    <td class="text-right font-mono whitespace-nowrap">
+                                        Rp {{ number_format($row['remaining'], 0, ',', '.') }}
                                     </td>
-                                    <td class="py-1.5 px-2.5 text-right text-slate-700 font-semibold font-mono">
-                                        @forelse($cust->customerPackages as $cp)
-                                            <div>
-                                                @if($cp->package)
-                                                    {{ $cp->package->formatted_installment }} / {{ strtolower($cp->package->period_label) }}
-                                                @else
-                                                    -
-                                                @endif
-                                            </div>
-                                        @empty
-                                            <div class="text-slate-300">-</div>
-                                        @endforelse
-                                    </td>
-                                    <td class="py-1.5 px-2.5 text-right font-bold text-emerald-800 font-mono">
-                                        @forelse($cust->customerPackages as $cp)
-                                            <div>{{ $cp->formatted_paid }}</div>
-                                        @empty
-                                            <div class="text-slate-300">-</div>
-                                        @endforelse
-                                    </td>
-                                    <td class="py-1.5 px-2.5 text-center">
-                                        @forelse($cust->customerPackages as $cp)
-                                            @if($cp->progress_percent >= 100)
-                                                <span class="font-bold text-emerald-900 bg-emerald-100 px-1.5 py-0.2 rounded text-[8px]">Lunas</span>
-                                            @elseif($cp->isSafeThresholdReached())
-                                                <span class="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded text-[8px]">Lolos Aman</span>
-                                            @elseif($cp->package && $cp->package->hasSafeThreshold())
-                                                <span class="font-bold text-amber-900 bg-amber-100 px-1 py-0.2 rounded text-[8px] whitespace-nowrap">Kurang {{ number_format($cp->safe_deficit_nominal, 0, ',', '.') }}</span>
-                                            @else
-                                                <span class="text-slate-400 text-[8px]">-</span>
-                                            @endif
-                                        @empty
-                                            <span class="text-slate-300 text-[8px]">-</span>
-                                        @endforelse
-                                    </td>
-                                    <td class="py-1.5 px-2.5 text-center font-bold text-slate-700">
-                                        @forelse($cust->customerPackages as $cp)
-                                            <div class="mb-1 last:mb-0 space-y-0.5">
-                                                <div>{{ $cp->progress_percent }}%</div>
-                                                <div class="text-[8px] text-emerald-900 font-extrabold bg-emerald-50 border border-emerald-200 px-1 py-0.2 rounded whitespace-nowrap">
-                                                    {{ $cp->paid_installments_count }} {{ $cp->period_unit_label }} Lunas
-                                                </div>
-                                            </div>
-                                        @empty
-                                            <span class="text-slate-300 text-[8px]">-</span>
-                                        @endforelse
-                                    </td>
+                                    <td class="whitespace-pre-line text-[11px]">{{ $row['note_str'] }}</td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="10" class="py-3 text-center text-slate-400 italic">
-                                        Belum ada konsumen binaan terdaftar pada agen ini.
+                                        Belum ada pesanan konsumen binaan terdaftar pada agen ini.
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
-                        <tfoot>
-                            <tr class="bg-slate-100 text-slate-800 font-bold border-t border-slate-300 text-[10px]">
-                                <td colspan="4" class="py-2 px-2.5 text-right font-extrabold uppercase">
-                                    Subtotal Agen {{ $agent->name }} ({{ $agent->customers->count() }} Konsumen):
+                        <tfoot class="bg-slate-50 font-bold border-t border-slate-300">
+                            <tr>
+                                <td colspan="6" class="text-right uppercase tracking-wider font-extrabold py-2 px-2.5">
+                                    TOTAL BINAAN AGEN {{ strtoupper($agent->name) }}:
                                 </td>
-                                <td class="py-2 px-2.5 font-extrabold text-slate-900">
-                                    {{ $agent->total_orders }} Paket Terdaftar
+                                <td class="text-right font-mono font-extrabold text-slate-900 py-2 px-2.5 whitespace-nowrap">
+                                    Rp {{ number_format($agentTotalTarget, 0, ',', '.') }}
                                 </td>
-                                <td class="py-2 px-2.5 text-right font-mono font-extrabold text-slate-900">
-                                    Rp {{ number_format($agent->total_target_amount, 0, ',', '.') }}
+                                <td class="text-right font-mono font-extrabold text-emerald-800 py-2 px-2.5 whitespace-nowrap">
+                                    Rp {{ number_format($agentTotalPaid, 0, ',', '.') }}
                                 </td>
-                                <td class="py-2 px-2.5 text-right font-mono text-slate-400">
-                                    -
+                                <td class="text-right font-mono font-extrabold text-slate-900 py-2 px-2.5 whitespace-nowrap">
+                                    Rp {{ number_format($agentTotalRemaining, 0, ',', '.') }}
                                 </td>
-                                <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-800">
-                                    Rp {{ number_format($agent->total_paid_amount, 0, ',', '.') }}
-                                </td>
-                                <td class="py-2 px-2.5 text-center font-extrabold text-emerald-900">
-                                    {{ $agent->safe_customers_count }} Lolos
-                                </td>
-                                <td class="py-2 px-2.5 text-center font-bold text-slate-700">
-                                    {{ $agent->safe_rate }}% Aman
-                                </td>
+                                <td class="text-center text-slate-400 py-2 px-2.5">-</td>
                             </tr>
                         </tfoot>
                     </table>
 
                     @if($singleAgent || $section === 'detail')
-                        <div class="p-3.5 bg-slate-50 border-t border-slate-200 text-[10px] flex justify-between items-end avoid-break">
+                        <div class="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] flex justify-between items-end avoid-break">
                             <div>
                                 <div class="text-slate-500 font-medium">Tanda Tangan Penerima / Agen Lapangan:</div>
                                 <div class="h-10"></div>
-                                <div class="font-extrabold text-slate-900 underline text-[11px]">{{ $agent->name }}</div>
-                                <div class="text-[9px] text-slate-400">Agen SPL &bull; Telp: {{ $agent->phone ?: '-' }}</div>
+                                <div class="font-extrabold text-slate-900 underline">{{ $agent->name }}</div>
+                                <div class="text-[10px] text-slate-400">Agen SPL &bull; Telp: {{ $agent->phone ?: '-' }}</div>
                             </div>
                             <div class="text-right">
                                 <div class="text-slate-500 font-medium">Paseh, {{ date('d F Y') }}</div>
                                 <div class="text-slate-500 font-medium">Pimpinan &amp; Penanggung Jawab SPL:</div>
                                 <div class="h-10"></div>
-                                <div class="font-extrabold text-slate-900 underline text-[11px]">{{ $appSetting->owner_name ?: 'Hj. Susi Susilawati, S.E.' }}</div>
-                                <div class="text-[9px] text-slate-400">Owner Super Admin SPL</div>
+                                <div class="font-extrabold text-slate-900 underline">{{ $appSetting->owner_name ?: 'Hj. Susi Susilawati, S.E.' }}</div>
+                                <div class="text-[10px] text-slate-400">Owner Super Admin SPL</div>
                             </div>
                         </div>
                     @endif

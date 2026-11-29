@@ -169,12 +169,12 @@ class AgentReportExportService
 '    <numFmt numFmtId="165" formatCode="&quot;Rp &quot;#,##0"/>' . "\n" .
 '  </numFmts>' . "\n" .
 '  <fonts count="6">' . "\n" .
-'    <font><sz val="10"/><name val="Calibri"/><family val="2"/></font>' . "\n" .
-'    <font><b/><sz val="14"/><color rgb="FF831843"/><name val="Calibri"/><family val="2"/></font>' . "\n" .
-'    <font><b/><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/><family val="2"/></font>' . "\n" .
-'    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>' . "\n" .
-'    <font><b/><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/><family val="2"/></font>' . "\n" .
-'    <font><sz val="9"/><color rgb="FF64748B"/><name val="Calibri"/><family val="2"/></font>' . "\n" .
+'    <font><sz val="12"/><name val="Aptos Display"/><family val="2"/></font>' . "\n" .
+'    <font><b/><sz val="14"/><color rgb="FF831843"/><name val="Aptos Display"/><family val="2"/></font>' . "\n" .
+'    <font><b/><sz val="12"/><color rgb="FF0F172A"/><name val="Aptos Display"/><family val="2"/></font>' . "\n" .
+'    <font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Aptos Display"/><family val="2"/></font>' . "\n" .
+'    <font><b/><sz val="12"/><color rgb="FF0F172A"/><name val="Aptos Display"/><family val="2"/></font>' . "\n" .
+'    <font><sz val="11"/><color rgb="FF64748B"/><name val="Aptos Display"/><family val="2"/></font>' . "\n" .
 '  </fonts>' . "\n" .
 '  <fills count="5">' . "\n" .
 '    <fill><patternFill patternType="none"/></fill>' . "\n" .
@@ -664,21 +664,15 @@ class AgentReportExportService
     {
         $colWidths = [
             1 => 6,   // A: No
-            2 => 16,  // B: Kode Konsumen
-            3 => 26,  // C: Nama Konsumen
-            4 => 16,  // D: No HP / WA
-            5 => 32,  // E: Alamat Konsumen
-            6 => 32,  // F: Paket Dipesan
-            7 => 15,  // G: Jenis Paket
-            8 => 26,  // H: Kemasan Dipilih
-            9 => 18,  // I: Skema & Durasi
-            10 => 18, // J: Hari/Periode Lunas
-            11 => 20, // K: Target Nominal (Rp)
-            12 => 20, // L: Total Disetor (Rp)
-            13 => 20, // M: Sisa Tagihan (Rp)
-            14 => 14, // N: Progress Setor
-            15 => 16, // O: Status
-            16 => 28, // P: Catatan Khusus
+            2 => 24,  // B: Nama Konsumen
+            3 => 30,  // C: Paket Dipesan
+            4 => 26,  // D: Kemasan Dipilih
+            5 => 20,  // E: Skema & Durasi
+            6 => 18,  // F: Hari/Periode Lunas
+            7 => 20,  // G: Target Nominal (Rp)
+            8 => 20,  // H: Total Disetor (Rp)
+            9 => 20,  // I: Sisa Tagihan (Rp)
+            10 => 34, // J: Catatan Khusus
         ];
 
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
@@ -727,21 +721,15 @@ class AgentReportExportService
         $r = 6;
         $headers = [
             'A' => 'No',
-            'B' => 'Kode Konsumen',
-            'C' => 'Nama Konsumen',
-            'D' => 'No. HP / WA',
-            'E' => 'Alamat Konsumen',
-            'F' => 'Paket Dipesan',
-            'G' => 'Jenis Paket',
-            'H' => 'Kemasan Dipilih',
-            'I' => 'Skema & Durasi',
-            'J' => 'Hari/Periode Lunas',
-            'K' => 'Target Nominal (Rp)',
-            'L' => 'Total Disetor (Rp)',
-            'M' => 'Sisa Tagihan (Rp)',
-            'N' => 'Progress',
-            'O' => 'Status',
-            'P' => 'Catatan Khusus',
+            'B' => 'Nama Konsumen',
+            'C' => 'Paket Dipesan',
+            'D' => 'Kemasan Dipilih',
+            'E' => 'Skema & Durasi',
+            'F' => 'Hari/Periode Lunas',
+            'G' => 'Target Nominal (Rp)',
+            'H' => 'Total Disetor (Rp)',
+            'I' => 'Sisa Tagihan (Rp)',
+            'J' => 'Catatan Khusus',
         ];
         $xml .= "    <row r=\"{$r}\" ht=\"26\">\n";
         foreach ($headers as $col => $text) {
@@ -895,23 +883,17 @@ class AgentReportExportService
             $totPaid += $row['paid'];
             $totRemaining += $row['remaining'];
 
-            $xml .= "    <row r=\"{$r}\" ht=\"20\">\n";
+            $xml .= "    <row r=\"{$r}\" ht=\"22\">\n";
             $xml .= $this->cellNum('A', $r, $rowNo++, 6);
-            $xml .= $this->cellStr('B', $r, $row['cust_code'], 6);
-            $xml .= $this->cellStr('C', $r, $row['cust_name'], 5);
-            $xml .= $this->cellStr('D', $r, $row['cust_phone'], 6);
-            $xml .= $this->cellStr('E', $r, $row['cust_address'], 5);
-            $xml .= $this->cellStr('F', $r, $row['pkg_name'], 5);
-            $xml .= $this->cellStr('G', $r, $row['pkg_type'], 6);
-            $xml .= $this->cellStr('H', $r, $row['packaging_text'], 5);
-            $xml .= $this->cellStr('I', $r, $row['period_text'], 6);
-            $xml .= $this->cellStr('J', $r, $row['paid_days'], 6);
-            $xml .= $this->cellNum('K', $r, $row['target'], 8);
-            $xml .= $this->cellNum('L', $r, $row['paid'], 8);
-            $xml .= $this->cellNum('M', $r, $row['remaining'], 8);
-            $xml .= $this->cellStr('N', $r, $row['progress'], 6);
-            $xml .= $this->cellStr('O', $r, $row['status'], 6);
-            $xml .= $this->cellStr('P', $r, $row['note_str'], 5);
+            $xml .= $this->cellStr('B', $r, $row['cust_name'], 5);
+            $xml .= $this->cellStr('C', $r, $row['pkg_name'], 5);
+            $xml .= $this->cellStr('D', $r, $row['packaging_name'], 5);
+            $xml .= $this->cellStr('E', $r, $row['period_text'], 5);
+            $xml .= $this->cellStr('F', $r, $row['paid_days'], 6);
+            $xml .= $this->cellNum('G', $r, $row['target'], 8);
+            $xml .= $this->cellNum('H', $r, $row['paid'], 8);
+            $xml .= $this->cellNum('I', $r, $row['remaining'], 8);
+            $xml .= $this->cellStr('J', $r, $row['note_str'], 5);
             $xml .= "    </row>\n";
         }
 
@@ -925,24 +907,18 @@ class AgentReportExportService
         $xml .= $this->cellStr('C', $r, '', 9);
         $xml .= $this->cellStr('D', $r, '', 9);
         $xml .= $this->cellStr('E', $r, '', 9);
-        $xml .= $this->cellStr('F', $r, '', 9);
-        $xml .= $this->cellStr('G', $r, '', 9);
-        $xml .= $this->cellStr('H', $r, '', 9);
-        $xml .= $this->cellStr('I', $r, ($rowNo - 1) . ' Pesanan', 9);
+        $xml .= $this->cellStr('F', $r, ($rowNo - 1) . ' Pesanan', 9);
+        $xml .= $this->cellNum('G', $r, $totTarget, 9);
+        $xml .= $this->cellNum('H', $r, $totPaid, 9);
+        $xml .= $this->cellNum('I', $r, $totRemaining, 9);
         $xml .= $this->cellStr('J', $r, '', 9);
-        $xml .= $this->cellNum('K', $r, $totTarget, 9);
-        $xml .= $this->cellNum('L', $r, $totPaid, 9);
-        $xml .= $this->cellNum('M', $r, $totRemaining, 9);
-        $xml .= $this->cellStr('N', $r, '', 9);
-        $xml .= $this->cellStr('O', $r, '', 9);
-        $xml .= $this->cellStr('P', $r, '', 9);
         $xml .= "    </row>\n";
 
         $xml .= '  </sheetData>' . "\n";
 
-        // AutoFilter dropdown controls pada baris header (A6:P)
+        // AutoFilter dropdown controls pada baris header (A6:J)
         if ($lastDataRow >= 7) {
-            $xml .= "  <autoFilter ref=\"A6:P{$lastDataRow}\"/>\n";
+            $xml .= "  <autoFilter ref=\"A6:J{$lastDataRow}\"/>\n";
         }
 
         // Print & Page Setup
