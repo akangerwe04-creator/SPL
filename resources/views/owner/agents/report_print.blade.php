@@ -632,44 +632,36 @@
                     </div>
 
                     <!-- TABEL PERSIS SEPERTI GAMBAR (FONT APTOS DISPLAY SIZE 12) -->
-                    <table class="w-full text-left border-collapse rincian-agent-table border border-slate-300">
+                    <table class="w-full table-fixed text-left border-collapse rincian-agent-table border border-slate-300">
                         <thead>
                             <tr>
-                                <th class="w-8 text-center">No</th>
-                                <th class="text-left">Nama Konsumen</th>
-                                <th class="text-left">Paket Dipesan</th>
-                                <th class="text-left">Kemasan Dipilih</th>
-                                <th class="text-left">Skema &amp; Durasi</th>
-                                <th class="text-center">Hari/Periode Lunas</th>
-                                <th class="text-right whitespace-nowrap">Target Nominal<br>(Rp)</th>
-                                <th class="text-right whitespace-nowrap">Total Disetor<br>(Rp)</th>
-                                <th class="text-right whitespace-nowrap">Sisa Tagihan<br>(Rp)</th>
-                                <th class="text-left">Catatan Khusus</th>
+                                <th class="w-[4%] text-center">No</th>
+                                <th class="w-[13%] text-center">Nama Konsumen</th>
+                                <th class="w-[16%] text-center">Paket Dipesan</th>
+                                <th class="w-[16%] text-center">Kemasan Dipilih</th>
+                                <th class="w-[12%] text-center">Skema &amp; Durasi</th>
+                                <th class="w-[11%] text-center">Hari/Periode Lunas</th>
+                                <th class="w-[11%] text-center">Total Disetor<br>(Rp)</th>
+                                <th class="w-[17%] text-center">Catatan Khusus</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($orderRows as $row)
                                 <tr>
                                     <td class="text-center font-mono">{{ $loop->iteration }}</td>
-                                    <td class="font-medium">{{ $row['cust_name'] }}</td>
-                                    <td>{{ $row['pkg_name'] }}</td>
-                                    <td>{{ $row['packaging_name'] }}</td>
-                                    <td>{{ $row['period_text'] }}</td>
-                                    <td class="text-center whitespace-nowrap">{{ $row['paid_days'] }}</td>
-                                    <td class="text-right font-mono whitespace-nowrap">
-                                        Rp {{ number_format($row['target'], 0, ',', '.') }}
-                                    </td>
+                                    <td class="font-medium break-words whitespace-normal">{{ $row['cust_name'] }}</td>
+                                    <td class="break-words whitespace-normal">{{ $row['pkg_name'] }}</td>
+                                    <td class="break-words whitespace-normal">{{ $row['packaging_name'] }}</td>
+                                    <td class="break-words whitespace-normal">{{ $row['period_text'] }}</td>
+                                    <td class="text-center break-words whitespace-normal">{{ $row['paid_days'] }}</td>
                                     <td class="text-right font-mono whitespace-nowrap">
                                         Rp {{ number_format($row['paid'], 0, ',', '.') }}
                                     </td>
-                                    <td class="text-right font-mono whitespace-nowrap">
-                                        Rp {{ number_format($row['remaining'], 0, ',', '.') }}
-                                    </td>
-                                    <td class="whitespace-pre-line text-[11px]">{{ $row['note_str'] }}</td>
+                                    <td class="whitespace-pre-line break-words text-[11px]">{{ $row['note_str'] }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="10" class="py-3 text-center text-slate-400 italic">
+                                    <td colspan="8" class="py-3 text-center text-slate-400 italic">
                                         Belum ada pesanan konsumen binaan terdaftar pada agen ini.
                                     </td>
                                 </tr>
@@ -680,14 +672,8 @@
                                 <td colspan="6" class="text-right uppercase tracking-wider font-extrabold py-2 px-2.5">
                                     TOTAL BINAAN AGEN {{ strtoupper($agent->name) }}:
                                 </td>
-                                <td class="text-right font-mono font-extrabold text-slate-900 py-2 px-2.5 whitespace-nowrap">
-                                    Rp {{ number_format($agentTotalTarget, 0, ',', '.') }}
-                                </td>
                                 <td class="text-right font-mono font-extrabold text-emerald-800 py-2 px-2.5 whitespace-nowrap">
                                     Rp {{ number_format($agentTotalPaid, 0, ',', '.') }}
-                                </td>
-                                <td class="text-right font-mono font-extrabold text-slate-900 py-2 px-2.5 whitespace-nowrap">
-                                    Rp {{ number_format($agentTotalRemaining, 0, ',', '.') }}
                                 </td>
                                 <td class="text-center text-slate-400 py-2 px-2.5">-</td>
                             </tr>

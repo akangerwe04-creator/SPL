@@ -209,13 +209,13 @@ class AgentReportExportService
 '    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">' . "\n" .
 '      <alignment horizontal="center" vertical="center" wrapText="1"/>' . "\n" .
 '    </xf>' . "\n" .
-'    <!-- 5: data text left (border) -->' . "\n" .
+'    <!-- 5: data text left (border, wrapText) -->' . "\n" .
 '    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">' . "\n" .
-'      <alignment horizontal="left" vertical="center"/>' . "\n" .
+'      <alignment horizontal="left" vertical="center" wrapText="1"/>' . "\n" .
 '    </xf>' . "\n" .
-'    <!-- 6: data text center (border) -->' . "\n" .
+'    <!-- 6: data text center (border, wrapText) -->' . "\n" .
 '    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">' . "\n" .
-'      <alignment horizontal="center" vertical="center"/>' . "\n" .
+'      <alignment horizontal="center" vertical="center" wrapText="1"/>' . "\n" .
 '    </xf>' . "\n" .
 '    <!-- 7: data integer right (border, numFmt 164) -->' . "\n" .
 '    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1">' . "\n" .
@@ -664,15 +664,13 @@ class AgentReportExportService
     {
         $colWidths = [
             1 => 6,   // A: No
-            2 => 24,  // B: Nama Konsumen
-            3 => 30,  // C: Paket Dipesan
+            2 => 20,  // B: Nama Konsumen
+            3 => 28,  // C: Paket Dipesan
             4 => 26,  // D: Kemasan Dipilih
             5 => 20,  // E: Skema & Durasi
             6 => 18,  // F: Hari/Periode Lunas
-            7 => 20,  // G: Target Nominal (Rp)
-            8 => 20,  // H: Total Disetor (Rp)
-            9 => 20,  // I: Sisa Tagihan (Rp)
-            10 => 34, // J: Catatan Khusus
+            7 => 20,  // G: Total Disetor (Rp)
+            8 => 36,  // H: Catatan Khusus
         ];
 
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
@@ -726,12 +724,10 @@ class AgentReportExportService
             'D' => 'Kemasan Dipilih',
             'E' => 'Skema & Durasi',
             'F' => 'Hari/Periode Lunas',
-            'G' => 'Target Nominal (Rp)',
-            'H' => 'Total Disetor (Rp)',
-            'I' => 'Sisa Tagihan (Rp)',
-            'J' => 'Catatan Khusus',
+            'G' => 'Total Disetor (Rp)',
+            'H' => 'Catatan Khusus',
         ];
-        $xml .= "    <row r=\"{$r}\" ht=\"26\">\n";
+        $xml .= "    <row r=\"{$r}\" ht=\"28\">\n";
         foreach ($headers as $col => $text) {
             $xml .= $this->cellStr($col, $r, $text, 4);
         }
@@ -879,21 +875,23 @@ class AgentReportExportService
         // Render baris yang sudah tersortir
         foreach ($orderRows as $row) {
             $r++;
-            $totTarget += $row['target'];
             $totPaid += $row['paid'];
-            $totRemaining += $row['remaining'];
 
-            $xml .= "    <row r=\"{$r}\" ht=\"22\">\n";
+            // Estimasi tinggi baris agar wrap text pada kolom Catatan Khusus / Paket terbaca utuh
+            $noteLines = max(1, (int) ceil(mb_strlen($row['note_str']) / 32));
+            $pkgLines = max(1, (int) ceil(mb_strlen($row['pkg_name']) / 24));
+            $maxLines = max($noteLines, $pkgLines, 1);
+            $rowHeight = max(22, $maxLines * 17);
+
+            $xml .= "    <row r=\"{$r}\" ht=\"{$rowHeight}\">\n";
             $xml .= $this->cellNum('A', $r, $rowNo++, 6);
             $xml .= $this->cellStr('B', $r, $row['cust_name'], 5);
             $xml .= $this->cellStr('C', $r, $row['pkg_name'], 5);
             $xml .= $this->cellStr('D', $r, $row['packaging_name'], 5);
             $xml .= $this->cellStr('E', $r, $row['period_text'], 5);
             $xml .= $this->cellStr('F', $r, $row['paid_days'], 6);
-            $xml .= $this->cellNum('G', $r, $row['target'], 8);
-            $xml .= $this->cellNum('H', $r, $row['paid'], 8);
-            $xml .= $this->cellNum('I', $r, $row['remaining'], 8);
-            $xml .= $this->cellStr('J', $r, $row['note_str'], 5);
+            $xml .= $this->cellNum('G', $r, $row['paid'], 8);
+            $xml .= $this->cellStr('H', $r, $row['note_str'], 5);
             $xml .= "    </row>\n";
         }
 
@@ -908,17 +906,15 @@ class AgentReportExportService
         $xml .= $this->cellStr('D', $r, '', 9);
         $xml .= $this->cellStr('E', $r, '', 9);
         $xml .= $this->cellStr('F', $r, ($rowNo - 1) . ' Pesanan', 9);
-        $xml .= $this->cellNum('G', $r, $totTarget, 9);
-        $xml .= $this->cellNum('H', $r, $totPaid, 9);
-        $xml .= $this->cellNum('I', $r, $totRemaining, 9);
-        $xml .= $this->cellStr('J', $r, '', 9);
+        $xml .= $this->cellNum('G', $r, $totPaid, 9);
+        $xml .= $this->cellStr('H', $r, '', 9);
         $xml .= "    </row>\n";
 
         $xml .= '  </sheetData>' . "\n";
 
-        // AutoFilter dropdown controls pada baris header (A6:J)
+        // AutoFilter dropdown controls pada baris header (A6:H)
         if ($lastDataRow >= 7) {
-            $xml .= "  <autoFilter ref=\"A6:J{$lastDataRow}\"/>\n";
+            $xml .= "  <autoFilter ref=\"A6:H{$lastDataRow}\"/>\n";
         }
 
         // Print & Page Setup
